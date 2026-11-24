@@ -1439,9 +1439,16 @@ impl BlockEntity for TrialSpawnerBlockEntity {
     }
 
     fn chunk_data_nbt(&self) -> Option<NbtCompound> {
+        // Vanilla `TrialSpawnerStateData.getUpdateTag`: the configs are `trial_spawner` registry
+        // holders, a registry the client does not have, so they must never reach it.
         self.trial_spawner.try_lock().ok().map(|spawner| {
             let mut nbt = NbtCompound::new();
-            spawner.store(&mut nbt);
+            nbt.put_long("next_mob_spawns_at", spawner.data.next_mob_spawns_at);
+            if let Some(spawn_data) = &spawner.data.next_spawn_data {
+                let mut spawn_cmp = NbtCompound::new();
+                spawn_data.write_nbt(&mut spawn_cmp);
+                nbt.put_compound("spawn_data", spawn_cmp);
+            }
             nbt
         })
     }
